@@ -52,7 +52,11 @@ router.get("/jobs", async (_req, res): Promise<void> => {
     .from(jobsTable)
     .orderBy(desc(jobsTable.createdAt));
 
-  res.json(ListJobsResponse.parse(jobs));
+  res.json(ListJobsResponse.parse(jobs.map(j => ({
+    ...j,
+    createdAt: j.createdAt instanceof Date ? j.createdAt.toISOString() : j.createdAt,
+    updatedAt: j.updatedAt instanceof Date ? j.updatedAt.toISOString() : j.updatedAt,
+  }))));
 });
 
 router.get("/jobs/:id", async (req, res): Promise<void> => {
@@ -89,7 +93,12 @@ router.get("/jobs/:id", async (req, res): Promise<void> => {
   res.json(
     GetJobResponse.parse({
       ...job,
-      iocs,
+      createdAt: job.createdAt instanceof Date ? job.createdAt.toISOString() : job.createdAt,
+      updatedAt: job.updatedAt instanceof Date ? job.updatedAt.toISOString() : job.updatedAt,
+      iocs: iocs.map(ioc => ({
+        ...ioc,
+        createdAt: ioc.createdAt instanceof Date ? ioc.createdAt.toISOString() : ioc.createdAt,
+      })),
     })
   );
 });

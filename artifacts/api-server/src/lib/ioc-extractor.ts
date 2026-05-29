@@ -1,4 +1,4 @@
-import { openai } from "./openai";
+import { gemini } from "./gemini";
 import type { InsertIoc } from "@workspace/db";
 
 const SYSTEM_PROMPT = `You are a cybersecurity threat intelligence analyst specializing in extracting Indicators of Compromise (IOCs) from documents.
@@ -47,26 +47,25 @@ const VALID_TLP = new Set(["TLP:WHITE", "TLP:GREEN", "TLP:AMBER", "TLP:RED"]);
 export async function extractIocs(text: string, filename: string): Promise<ExtractedIoc[]> {
   const truncated = text.slice(0, 120000); // ~30k tokens max
 
-  const response = await openai.chat.completions.create({
-    model: "gpt-4o",
-    max_tokens: 8192,
-    messages: [
-      { role: "system", content: SYSTEM_PROMPT },
-      {
-        role: "user",
-        content: `Extract all IOCs from the following document (filename: ${filename}):\n\n${truncated}`,
-      },
-    ],
-    response_format: { type: "json_object" },
+  const model = gemini.getGenerativeModel({
+    model: "gemini-2.5-flash",
+    systemInstruction: SYSTEM_PROMPT,
+    generationConfig: {
+      maxOutputTokens: 8192,
+      responseMimeType: "application/json",
+    },
   });
 
-  const raw = response.choices[0]?.message?.content ?? "[]";
+  const result = await model.generateContent(
+    `Extract all IOCs from the following document (filename: ${filename}):\n\n${truncated}`
+  );
+
+  const raw = result.response.text();
 
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
   } catch {
-    // Try to find a JSON array inside the response
     const match = raw.match(/\[[\s\S]*\]/);
     if (match) {
       parsed = JSON.parse(match[0]);
@@ -76,7 +75,11 @@ export async function extractIocs(text: string, filename: string): Promise<Extra
   }
 
   // Handle both { iocs: [...] } and [...] formats
-  const arr = Array.isArray(parsed) ? parsed : (parsed as Record<string, unknown>).iocs ?? (parsed as Record<string, unknown>).indicators ?? [];
+  const arr = Array.isArray(parsed)
+    ? parsed
+    : (parsed as Record<string, unknown>).iocs
+      ?? (parsed as Record<string, unknown>).indicators
+      ?? [];
 
   if (!Array.isArray(arr)) return [];
 

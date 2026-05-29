@@ -11,7 +11,7 @@ A cybersecurity threat intelligence tool that extracts Indicators of Compromise 
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
 - Required env: `DATABASE_URL` — Postgres connection string
-- Required env: `OPENAI_API_KEY` — OpenAI API key for IOC extraction
+- Required env: `GEMINI_API_KEY` — Google Gemini API key for IOC extraction
 
 ## Stack
 
@@ -21,7 +21,7 @@ A cybersecurity threat intelligence tool that extracts Indicators of Compromise 
 - DB: PostgreSQL + Drizzle ORM
 - Validation: Zod (`zod/v4`), `drizzle-zod`
 - API codegen: Orval (from OpenAPI spec)
-- AI: OpenAI GPT-4o for IOC extraction
+- AI: Google Gemini 2.5 Flash for IOC extraction
 - File parsing: pdf-parse (PDF), mammoth (DOCX/DOC), xlsx (XLS/XLSX), native (CSV/TXT)
 - STIX: Custom STIX 2.1 bundle builder aligned with OpenCTI data model
 - Build: esbuild (CJS bundle)
