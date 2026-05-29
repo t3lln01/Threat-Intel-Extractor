@@ -65,6 +65,8 @@ _Populate as you build — explicit user instructions worth remembering across s
 
 - After codegen, always run `pnpm run typecheck:libs` before typechecking leaf packages
 - `pdf-parse` v2 is a completely different API from v1 — no default function export. Use `const { PDFParse } = await import("pdf-parse")` then `new PDFParse({ data: buffer }).getText()`, then call `.destroy()`
+- `pdf-parse` (and `pdfjs-dist`) must be in esbuild's `external` array — bundling it causes worker path resolution failures at runtime (`Cannot find module .../pdf.worker.mjs`)
+- `pdfjs-dist` v4 requires `DOMMatrix` (browser-only global) — stub `globalThis.DOMMatrix` before the dynamic import in `extract-text.ts`
 - The `/api/upload` endpoint is multipart/form-data and NOT codegen'd — use raw fetch with FormData
 - STIX bundle endpoint requires job status = "complete", returns 400 otherwise
 
