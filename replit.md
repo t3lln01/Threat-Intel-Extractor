@@ -65,6 +65,7 @@ _Populate as you build — explicit user instructions worth remembering across s
 
 - After codegen, always run `pnpm run typecheck:libs` before typechecking leaf packages
 - `pdf-parse` exports differently in ESM — use `(await import("pdf-parse")) as any` pattern
+- `pdf-parse` v2 uses `pdfjs-dist` v4 which requires `DOMMatrix` (browser-only). Polyfill `globalThis.DOMMatrix` with a stub class before the dynamic import in `extract-text.ts`
 - The `/api/upload` endpoint is multipart/form-data and NOT codegen'd — use raw fetch with FormData
 - STIX bundle endpoint requires job status = "complete", returns 400 otherwise
 
