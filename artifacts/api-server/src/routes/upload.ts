@@ -66,7 +66,7 @@ async function processJob(
     logger.info({ jobId }, "Extracting text from file");
     const text = await extractTextFromFile(filePath, mimeType, originalName);
 
-    logger.info({ jobId, textLength: text.length }, "Text extracted, calling OpenAI");
+    logger.info({ jobId, textLength: text.length }, "Text extracted, calling Gemini");
     const iocs = await extractIocs(text, originalName);
 
     logger.info({ jobId, iocCount: iocs.length }, "IOCs extracted, saving to DB");

@@ -1,4 +1,5 @@
 import { gemini } from "./gemini";
+import { logger } from "./logger";
 import type { InsertIoc } from "@workspace/db";
 
 const SYSTEM_PROMPT = `You are a cybersecurity threat intelligence analyst specializing in extracting Indicators of Compromise (IOCs) from documents.
@@ -61,6 +62,7 @@ export async function extractIocs(text: string, filename: string): Promise<Extra
   );
 
   const raw = result.response.text();
+  logger.info({ raw: raw.slice(0, 500) }, "Raw Gemini response");
 
   let parsed: unknown;
   try {
@@ -70,6 +72,7 @@ export async function extractIocs(text: string, filename: string): Promise<Extra
     if (match) {
       parsed = JSON.parse(match[0]);
     } else {
+      logger.warn({ raw: raw.slice(0, 500) }, "Failed to parse Gemini response as JSON");
       return [];
     }
   }
