@@ -3,13 +3,15 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: IOC Extractor API — extracts Indicators of Compromise from uploaded files and generates STIX 2.1 bundles
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: jobs
+    description: Extraction job operations
 paths:
   /healthz:
     get:
@@ -24,6 +26,95 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /jobs:
+    get:
+      operationId: listJobs
+      tags: [jobs]
+      summary: List all extraction jobs
+      responses:
+        "200":
+          description: List of jobs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Job"
+
+  /jobs/{id}:
+    get:
+      operationId: getJob
+      tags: [jobs]
+      summary: Get a specific job
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Job details with IOCs
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobDetail"
+        "404":
+          description: Job not found
+
+    delete:
+      operationId: deleteJob
+      tags: [jobs]
+      summary: Delete a job
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Job not found
+
+  /jobs/{id}/stix:
+    get:
+      operationId: getJobStix
+      tags: [jobs]
+      summary: Get STIX 2.1 bundle for a job
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: STIX 2.1 bundle JSON
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StixBundle"
+        "404":
+          description: Job not found
+        "400":
+          description: Job not complete
+
+  /jobs/stats:
+    get:
+      operationId: getJobStats
+      tags: [jobs]
+      summary: Aggregated stats across all jobs
+      responses:
+        "200":
+          description: Stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobStats"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +125,101 @@ components:
       required:
         - status
 
+    Job:
+      type: object
+      required: [id, filename, status, createdAt]
+      properties:
+        id:
+          type: integer
+        filename:
+          type: string
+        status:
+          type: string
+          enum: [pending, processing, complete, error]
+        iocCount:
+          type: ["integer", "null"]
+        errorMessage:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    Ioc:
+      type: object
+      required: [id, jobId, type, value]
+      properties:
+        id:
+          type: integer
+        jobId:
+          type: integer
+        type:
+          type: string
+          enum: [ipv4, ipv6, domain, url, email, md5, sha1, sha256, sha512, cve, registry_key, file_path, mac_address, asn]
+        value:
+          type: string
+        context:
+          type: ["string", "null"]
+        confidence:
+          type: ["integer", "null"]
+        tlp:
+          type: ["string", "null"]
+          enum: [TLP:WHITE, TLP:GREEN, TLP:AMBER, TLP:RED, null]
+        createdAt:
+          type: string
+
+    JobDetail:
+      type: object
+      required: [id, filename, status, createdAt, iocs]
+      properties:
+        id:
+          type: integer
+        filename:
+          type: string
+        status:
+          type: string
+          enum: [pending, processing, complete, error]
+        iocCount:
+          type: ["integer", "null"]
+        errorMessage:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+        iocs:
+          type: array
+          items:
+            $ref: "#/components/schemas/Ioc"
+
+    StixBundle:
+      type: object
+      required: [type, id, spec_version, objects]
+      properties:
+        type:
+          type: string
+        id:
+          type: string
+        spec_version:
+          type: string
+        objects:
+          type: array
+          items:
+            type: object
+
+    JobStats:
+      type: object
+      required: [totalJobs, totalIocs, byStatus, byIocType]
+      properties:
+        totalJobs:
+          type: integer
+        totalIocs:
+          type: integer
+        byStatus:
+          type: object
+          additionalProperties:
+            type: integer
+        byIocType:
+          type: object
+          additionalProperties:
+            type: integer
